@@ -3,10 +3,23 @@
   "private": true,
   "scripts": {
     "hooks": "git config --local core.hooksPath .githooks",
-    "commitlint": "commitlint"
+    "commitlint": "commitlint",
+    "format:check": "biome format .",
+    "lint": "biome lint --error-on-warnings .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "validate:frontend": "node scripts/validate.mjs frontend",
+    "validate:rust": "node scripts/validate.mjs rust",
+    "validate": "npm run format:check && npm run lint && npm test && npm run validate:frontend && npm run validate:rust"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
-    "@commitlint/config-conventional": "21.3.0"
+    "@commitlint/config-conventional": "21.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }
