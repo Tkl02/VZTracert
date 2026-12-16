@@ -59,25 +59,12 @@ Agents may implement features within the approved architecture, choose small int
 2. Implement the real end-to-end behavior for the current phase; avoid speculative future modules.
 3. Add positive, negative and boundary tests; update documentation, localization and migration fixtures where applicable.
 4. Run relevant checks and report actual outcomes, including skipped or failed checks and reasons. Do not claim tests ran when they did not.
-5. Summarize changes, files, design decisions, known limitations and remaining work. Use Conventional Commits in English (e.g., `feat(sim): implement ARP resolution`).
+5. Summarize changes, files, design decisions, known limitations and remaining work. Follow the Git policy below.
 
 ## Development commands
-These are intended commands after bootstrapping; verify actual manifests and scripts before use. Proposed package manager: npm. On Windows use PowerShell-compatible commands.
-```sh
-npm ci
-npm run tauri dev
-npm run lint
-npm run format:check
-npm run typecheck
-npm run test -- --run
-npm run build
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo bench -p sim-core
-npm run tauri build
-```
-Phase 0 must implement the matching npm scripts and configure CI. Do not assume these commands work in an empty repository. For normal changes run frontend or Rust checks as relevant; run integration and packaging checks before release. Keep benchmark fixtures deterministic; publish reference hardware and measurements.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Run `npm ci` and enable the tracked hooks with `npm run hooks` in a fresh checkout. Use `npm run validate` before committing. Report bootstrap skips explicitly and remove each skip when its target lands.
+
+Phase 0 must still provide `npm run tauri dev` and `npm run tauri build`. Run integration and packaging checks before release. When sim-core exists, use `cargo bench -p sim-core` with deterministic fixtures and publish reference hardware and measurements.
 
 ## Definition of done
 - Acceptance criteria fulfilled with actual engine behavior and coherent UI; no mock implementation presented as production functionality.
@@ -164,7 +151,7 @@ If validation fails or cannot be completed, report the blocker and do not repres
 
 - Never overwrite or discard existing user changes.
 - Never use `git reset --hard` or destructive cleanup commands without explicit authorization.
-- Never rewrite published Git history.
+- Never rewrite published Git history or automatically rewrite local history.
 - Never amend existing commits without authorization.
 - Never force-push.
 - Never bypass Git hooks.
