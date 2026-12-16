@@ -1,0 +1,17 @@
+node_modules/
+dist/
+target/
+coverage/
+src-tauri/gen/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+{
+  "name": "vztracer",
+  "private": true,
+  "scripts": {
+    "hooks": "git config --local core.hooksPath .githooks",
+    "commitlint": "commitlint"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0"
+  }
+}
