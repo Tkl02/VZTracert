@@ -1,6 +1,6 @@
 # Roadmap — incremental delivery
 
-All phases are planned, not completed. Implement vertical slices with real behavior. Do not start with every device or protocol.
+Phase 0 has a Windows desktop shell with local preferences and build checks. Phases 1–6 remain planned. Implement vertical slices with real behavior. Do not start with every device or protocol.
 
 | Phase | Scope | Acceptance criteria |
 |---|---|---|

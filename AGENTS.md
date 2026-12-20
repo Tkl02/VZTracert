@@ -62,9 +62,9 @@ Agents may implement features within the approved architecture, choose small int
 5. Summarize changes, files, design decisions, known limitations and remaining work. Follow the Git policy below.
 
 ## Development commands
-Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Run `npm ci` and enable the tracked hooks with `npm run hooks` in a fresh checkout. Use `npm run validate` before committing. Report bootstrap skips explicitly and remove each skip when its target lands.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup and validation. Run `npm ci` and enable the tracked hooks with `npm run hooks` in a fresh checkout. Use `npm run validate` before committing.
 
-Phase 0 must still provide `npm run tauri dev` and `npm run tauri build`. Run integration and packaging checks before release. When sim-core exists, use `cargo bench -p sim-core` with deterministic fixtures and publish reference hardware and measurements.
+Use `npm run tauri dev` for desktop development and `npm run tauri build` for the embedded production executable. Run integration and packaging checks before release. When sim-core exists, use `cargo bench -p sim-core` with deterministic fixtures and publish reference hardware and measurements.
 
 ## Definition of done
 - Acceptance criteria fulfilled with actual engine behavior and coherent UI; no mock implementation presented as production functionality.

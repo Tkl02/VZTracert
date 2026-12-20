@@ -15,7 +15,7 @@ npm run hooks
 rustup component add rustfmt clippy
 ```
 
-Start from an up-to-date main after the tooling lands there. Until then, branch from the reviewed tooling commit. Use a separate worktree if local edits belong to another task. An unset hooks path is normal. Review any existing custom hooks before replacing the local path with `.githooks`. Reinstall with `npm ci` after lockfile changes.
+Start from an up-to-date main or the approved base branch. Use a separate worktree if local edits belong to another task. An unset hooks path is normal. Review any existing custom hooks before replacing the local path with `.githooks`. Reinstall with `npm ci` after lockfile changes.
 
 ## Validate a change
 
@@ -23,10 +23,10 @@ Run `npm run validate` for the same checks used by Windows CI and pre-commit.
 
 - `npm run format:check` and `npm run lint` check supported source and configuration files with Biome. Markdown and the npm lockfile are excluded.
 - `npm test` runs Vitest once. Add focused `*.test.ts` or `*.test.tsx` cases for frontend behavior and regressions.
-- `npm run validate:frontend` runs TypeScript and Vite when src, tsconfig.json or index.html exists.
+- `npm run validate:frontend` checks strict TypeScript and builds the production UI with Vite.
 - `npm run validate:rust` checks formatting, denies Clippy warnings, tests and builds the workspace. Commit Cargo.lock alongside the workspace manifest.
 
-During bootstrap, absent application targets produce explicit skips. Remove these skips when adding each target. CI checks the workflow itself with Vitest. Desktop packaging and offline VM verification are separate release checks.
+Windows CI also runs `npm run tauri build -- --ci` to verify embedded assets. See [README.md](README.md) for the desktop smoke test. Installer packaging and offline VM verification are separate release checks.
 
 ## Commit and request review
 
