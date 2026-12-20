@@ -10,6 +10,9 @@ test("Windows CI runs the local validation suite on pushes and PRs", () => {
   expect(workflow.jobs.checks.steps).toContainEqual(
     expect.objectContaining({ run: "npm run validate" }),
   );
+  expect(workflow.jobs.checks.steps).toContainEqual(
+    expect.objectContaining({ run: "npm run tauri build -- --ci" }),
+  );
 });
 
 test("validation has read-only repository access", () => {

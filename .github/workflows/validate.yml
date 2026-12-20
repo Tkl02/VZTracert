@@ -22,3 +22,7 @@ jobs:
       - run: npm run validate
         env:
           RUSTUP_TOOLCHAIN: stable
+      - name: Build the Windows executable with embedded assets
+        run: npm run tauri build -- --ci
+        env:
+          RUSTUP_TOOLCHAIN: stable
