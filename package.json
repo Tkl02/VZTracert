@@ -9,17 +9,30 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
-    "validate:frontend": "node scripts/validate.mjs frontend",
-    "validate:rust": "node scripts/validate.mjs rust",
-    "validate": "npm run format:check && npm run lint && npm test && npm run validate:frontend && npm run validate:rust"
+    "validate:frontend": "npm run typecheck && npm run build",
+    "validate:rust": "cargo fmt --all -- --check && cargo clippy --locked --workspace --all-targets -- -D warnings && cargo test --locked --workspace && cargo build --locked --workspace",
+    "validate": "npm run format:check && npm run lint && npm test && npm run validate:frontend && npm run validate:rust",
+    "dev": "vite",
+    "tauri": "tauri"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "31.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.4",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
-  }
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "type": "module"
 }
