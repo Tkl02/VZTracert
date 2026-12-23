@@ -69,7 +69,7 @@ export function App() {
   }, [prefs]);
   return (
     <Editor pt={prefs.locale === "pt-BR"}>
-      <main className="mx-auto w-full max-w-3xl p-6">
+      <main className="mx-auto w-[92vw] max-w-3xl p-6">
         <header className="mb-6 flex items-center gap-3 text-xl font-bold tracking-tight">
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32">
             <rect width="32" height="32" rx="8" fill="#1854cd" />
@@ -85,7 +85,7 @@ export function App() {
         <section className="overflow-hidden rounded-3xl shadow-xl shadow-slate-900/5">
           <div className="banner relative overflow-hidden p-8 text-white">
             <svg
-              className="absolute right-0 top-0 h-full max-sm:hidden"
+              className="absolute right-0 top-0 h-full max-md:hidden"
               aria-hidden="true"
               viewBox="0 0 260 150"
             >
