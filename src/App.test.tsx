@@ -3,6 +3,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import type { ReactNode } from "react";
+
+vi.mock("./Editor", () => ({
+  Editor: ({ children }: { children: ReactNode }) => children,
+}));
 
 const host = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
