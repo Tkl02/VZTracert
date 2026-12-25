@@ -12,6 +12,7 @@ fn sample() -> Project {
         devices: (1..=3)
             .map(|id| Device {
                 id,
+                network: Default::default(),
                 name: format!("São Paulo {id}"),
                 kind: Kind::Switch,
                 x: -10,
@@ -51,7 +52,7 @@ fn rejects_invalid_files() {
     assert_eq!(sample().save(&dir.path().join("lab.exe")), Err(Error::File));
     assert_eq!(
         Project {
-            version: 2,
+            version: 3,
             ..sample()
         }
         .validate(),
@@ -82,4 +83,27 @@ fn rejects_duplicate_ids_and_unknown_media() {
     let mut p = sample();
     p.links[0].medium = "wifi".into();
     assert_eq!(p.validate(), Err(Error::Port));
+}
+
+#[test]
+fn migrate_legacy_and_round_trip_ipv4() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("original.vztracer");
+    std::fs::write(&path,r#"{"version":1,"topology":1,"devices":[{"id":1,"name":"Desk","kind":"pc","x":0,"y":1}],"links":[]}"#).unwrap();
+    let mut p = Project::open(&path).unwrap();
+    assert_eq!(p.version, 2);
+    let interface = sim_core::Interface {
+        port: 1,
+        ip: "192.168.1.10".parse().unwrap(),
+        prefix: 24,
+    };
+    p.devices[0].network.interfaces.push(interface);
+    p.devices[0].network.gateway = Some("192.168.1.1".parse().unwrap());
+    p.save(&path).unwrap();
+    assert_eq!(Project::open(&path).unwrap(), p);
+    p.devices[0].network.gateway = Some("192.168.2.1".parse().unwrap());
+    assert_eq!(p.validate(), Err(Error::Address));
+    p.devices[0].network.gateway = None;
+    p.devices[0].network.interfaces[0].prefix = 255;
+    assert_eq!(p.validate(), Err(Error::Address));
 }

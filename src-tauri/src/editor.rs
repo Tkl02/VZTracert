@@ -149,6 +149,7 @@ impl Editor {
                         p.devices.push(Device {
                             id,
                             kind,
+                            network: Default::default(),
                             name: format!("{prefix}-{id:02}"),
                             x,
                             y,

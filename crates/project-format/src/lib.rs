@@ -10,6 +10,7 @@ use std::{
 #[derive(Debug, Serialize, PartialEq)]
 pub enum Error {
     Invalid,
+    Address,
     Version,
     Port,
     Occupied,
@@ -21,49 +22,7 @@ pub enum Error {
 type Result<T> = std::result::Result<T, Error>;
 const MAX_BYTES: u64 = 1024 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    Pc,
-    Server,
-    Switch,
-    Router,
-}
-impl Kind {
-    pub fn ports(self) -> u8 {
-        match self {
-            Self::Pc | Self::Server => 1,
-            Self::Router => 2,
-            Self::Switch => 8,
-        }
-    }
-}
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Device {
-    pub id: u32,
-    pub name: String,
-    pub kind: Kind,
-    pub x: i32,
-    pub y: i32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Port {
-    pub device: u32,
-    pub port: u8,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Link {
-    pub id: u32,
-    pub a: Port,
-    pub b: Port,
-    pub medium: String,
-}
-
+pub use sim_core::{Device, Kind, Link, Network, Port};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Project {
@@ -75,7 +34,7 @@ pub struct Project {
 impl Default for Project {
     fn default() -> Self {
         Self {
-            version: 1,
+            version: 2,
             topology: 1,
             devices: vec![],
             links: vec![],
@@ -85,7 +44,7 @@ impl Default for Project {
 
 impl Project {
     pub fn validate(&self) -> Result<()> {
-        if self.version != 1 {
+        if self.version != 2 {
             return Err(Error::Version);
         }
         if self.topology == 0 {
@@ -93,6 +52,9 @@ impl Project {
         }
         if self.devices.len() > 512 || self.links.len() > 2048 {
             return Err(Error::Limit);
+        }
+        if !sim_core::valid_addresses(&self.devices) {
+            return Err(Error::Address);
         }
         let mut kinds = HashMap::new();
         let mut groups = HashMap::new();
@@ -153,7 +115,10 @@ impl Project {
         if data.len() as u64 > MAX_BYTES {
             return Err(Error::Limit);
         }
-        let project: Self = serde_json::from_slice(&data).map_err(|_| Error::Invalid)?;
+        let mut project: Self = serde_json::from_slice(&data).map_err(|_| Error::Invalid)?;
+        if project.version == 1 {
+            project.version = 2;
+        }
         project.validate()?;
         Ok(project)
     }

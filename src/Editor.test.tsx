@@ -8,7 +8,7 @@ import { edit, type View } from "./ipc";
 vi.mock("./ipc", () => ({ edit: vi.fn() }));
 const view: View = {
   project: {
-    version: 1,
+    version: 2,
     topology: 1,
     devices: [
       { id: 1, kind: "pc", name: "Desk", x: 0, y: 0 },

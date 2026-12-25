@@ -5,7 +5,7 @@ export type Device = Point & { id: number; kind: Kind; name: string };
 export type Port = { device: number; port: number };
 export type Link = { id: number; a: Port; b: Port; medium: "ethernet" };
 export type View = {
-  project: { version: 1; topology: number; devices: Device[]; links: Link[] };
+  project: { version: 2; topology: number; devices: Device[]; links: Link[] };
   catalog: [Kind, number][];
   undo: boolean;
   redo: boolean;
