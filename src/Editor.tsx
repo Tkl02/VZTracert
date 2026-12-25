@@ -1,4 +1,5 @@
 import {
+  Activity,
   Cable,
   ChevronDown,
   ChevronUp,
@@ -35,6 +36,7 @@ import {
 } from "./ipc";
 import { labels } from "./labels";
 import "./editor.css";
+import { AddressFields, networkFields, SimulationPanel } from "./Simulation";
 
 const icons = { pc: Monitor, router: Router, switch: Network, server: Server };
 function Tool({
@@ -91,6 +93,8 @@ const home = { x: 0, y: 0, z: 1 };
 export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
   const t = pt ? labels.pt : labels.en;
   const [view, show] = useState<View>();
+  const [simulation, toggle] = useState(false);
+  const active = view?.playback.active;
   const [error, report] = useState<keyof typeof t>();
   const [selected, select] = useState<number>();
   const [modal, setModal] = useState<"preferences" | "edit" | "connect">();
@@ -145,13 +149,18 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
     move({ z, x: (-(left + right) * z) / 2, y: (-(top + bottom) * z) / 2 });
   }
   async function send(action: Action) {
+    if (active && action.type !== "control" && action.type !== "read") {
+      report("Active");
+      return;
+    }
     if (busy.current) return;
     busy.current = true;
     try {
       const next = await edit(action, pt);
       show(next);
-      if (action.type !== "read") close();
-      else report(undefined);
+      if (action.type !== "read" && action.type !== "control") close();
+      else if (action.type !== "control" || action.command !== "poll")
+        report(undefined);
       if (action.type === "add") select(next.project.devices.at(-1)?.id);
       if (["open", "new", "remove", "undo", "redo"].includes(action.type))
         select(undefined);
@@ -162,7 +171,9 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
         report(
           typeof e === "string" && Object.hasOwn(t, e)
             ? (e as keyof typeof t)
-            : "unavailable",
+            : action.type === "update"
+              ? "Address"
+              : "unavailable",
         );
     } finally {
       busy.current = false;
@@ -183,8 +194,26 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
     };
   }, [pt]);
   useEffect(() => {
+    if (!view?.playback.running) return;
+    const timer = window.setInterval(() => {
+      if (busy.current) return;
+      busy.current = true;
+      edit({ type: "control", command: "poll" }, pt)
+        .then(show, () => report("Worker"))
+        .finally(() => {
+          busy.current = false;
+        });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [view?.playback.running, pt]);
+  useEffect(() => {
     function key(e: KeyboardEvent) {
       if (modal || !view) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.matches("input,select,textarea")
+      )
+        return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey) {
         const type = (
@@ -319,6 +348,16 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
           disabled={!view.redo}
           run={() => send({ type: "redo" })}
         />
+        <button
+          type="button"
+          className="ping-tab"
+          aria-label={simulation ? t.logical : "Ping"}
+          aria-pressed={simulation}
+          onClick={() => toggle(!simulation)}
+        >
+          <Activity size={18} />
+          {simulation ? t.logical : "Ping"}
+        </button>
         <Tool
           icon={Settings2}
           title={t.pref}
@@ -356,7 +395,8 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
             const node = (e.target as Element).closest<HTMLButtonElement>(
               "[data-node]",
             );
-            const device = hand ? undefined : byId(Number(node?.dataset.node));
+            const device =
+              hand || active ? undefined : byId(Number(node?.dataset.node));
             select(device?.id);
             (node ?? e.currentTarget).setPointerCapture(e.pointerId);
             start.current = { x: e.clientX, y: e.clientY, device, camera };
@@ -449,7 +489,7 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
                     if (!hand) select(d.id);
                   }}
                   onDoubleClick={() => {
-                    if (!hand) {
+                    if (!hand && !active) {
                       select(d.id);
                       setModal("edit");
                     }
@@ -457,7 +497,12 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
                   title={d.name}
                 >
                   <Icon size={28} />
-                  <span>{d.name}</span>
+                  <span>
+                    {d.name}
+                    <small>
+                      {d.network.interfaces.map((i) => i.ip).join(" · ")}
+                    </small>
+                  </span>
                 </button>
               );
             })}
@@ -485,7 +530,10 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
         </div>
         <div className="badge">{t.logical}</div>
       </div>
-      <aside>
+      <aside hidden={!simulation}>
+        <SimulationPanel view={view} pt={pt} send={send} />
+      </aside>
+      <aside hidden={simulation}>
         <h2>
           <Network size={17} />
           {t.logical}
@@ -507,7 +555,11 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
               {t[current.kind]} · #{current.id}
             </p>
             <div className="ops">
-              <button type="button" onClick={() => setModal("edit")}>
+              <button
+                type="button"
+                disabled={active}
+                onClick={() => setModal("edit")}
+              >
                 <PenLine size={15} />
                 {t.edit}
               </button>
@@ -561,7 +613,7 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
           );
         })}
       </aside>
-      <div className="palette">
+      <div className="palette" inert={active}>
         <div>
           <h3>{t.devices}</h3>
           <Tool
@@ -632,14 +684,23 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
-                if (modal === "edit" && current)
+                if (modal === "edit" && current) {
+                  let network: ReturnType<typeof networkFields>;
+                  try {
+                    network = networkFields(data, ports(current));
+                  } catch {
+                    report("Address");
+                    return;
+                  }
                   void send({
                     type: "update",
+                    network,
                     id: current.id,
                     name: String(data.get("name")),
                     x: Number(data.get("x")),
                     y: Number(data.get("y")),
                   });
+                }
                 if (modal === "connect")
                   void send({
                     type: "connect",
@@ -664,6 +725,11 @@ export function Editor({ pt, children }: { pt: boolean; children: ReactNode }) {
                       defaultValue={current.name}
                     />
                   </label>
+                  <AddressFields
+                    device={current}
+                    ports={ports(current)}
+                    pt={pt}
+                  />
                   {(["x", "y"] as const).map((axis) => (
                     <label key={axis}>
                       {axis.toUpperCase()}

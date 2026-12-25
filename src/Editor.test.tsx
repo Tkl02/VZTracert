@@ -7,12 +7,38 @@ import { edit, type View } from "./ipc";
 
 vi.mock("./ipc", () => ({ edit: vi.fn() }));
 const view: View = {
+  playback: {
+    active: false,
+    running: false,
+    run: 0,
+    topology: 0,
+    omitted: 0,
+    events: [],
+  },
   project: {
     version: 2,
     topology: 1,
     devices: [
-      { id: 1, kind: "pc", name: "Desk", x: 0, y: 0 },
-      { id: 2, kind: "switch", name: "Lab", x: 100, y: 0 },
+      {
+        id: 1,
+        kind: "pc",
+        name: "Desk",
+        x: 0,
+        y: 0,
+        network: {
+          interfaces: [{ port: 1, ip: "10.0.0.1", prefix: 24 }],
+          gateway: null,
+          routes: [],
+        },
+      },
+      {
+        id: 2,
+        kind: "switch",
+        name: "Lab",
+        x: 100,
+        y: 0,
+        network: { interfaces: [], gateway: null, routes: [] },
+      },
     ],
     links: [
       {
@@ -79,4 +105,54 @@ test("rejection keeps the last valid view and localizes the error", async () => 
   );
   expect(host.textContent).toContain("Versão de projeto incompatível");
   expect(host.textContent).toContain("Desk");
+});
+test("starts a paused ping, displays the first event and blocks edits", async () => {
+  const click = async (selector: string) =>
+    act(async () => host.querySelector<HTMLButtonElement>(selector)?.click());
+  await click(".ping-tab");
+  const form = host.querySelector<HTMLFormElement>(".sim-panel form");
+  if (!form) throw Error("missing ping controls");
+  const input = form.querySelector("input");
+  const mode = form.querySelectorAll("select")[1];
+  if (!input) throw Error("missing destination");
+  input.value = "10.0.0.2";
+  await act(async () => {
+    mode.value = "step";
+    mode.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const playback = { ...view.playback, active: true, run: 1 };
+  vi.mocked(edit).mockResolvedValueOnce({ ...view, playback });
+  await act(async () => {
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+  });
+  expect(edit).toHaveBeenLastCalledWith(
+    { type: "ping", source: 1, destination: "10.0.0.2", paused: true },
+    true,
+  );
+  vi.mocked(edit).mockResolvedValueOnce({
+    ...view,
+    playback: {
+      ...playback,
+      events: [
+        {
+          device: 1,
+          target: "10.0.0.2",
+          seq: 1,
+          us: 1000,
+          from: null,
+          outcome: "ArpRequest",
+        },
+      ],
+    },
+  });
+  await click('[title="Próximo evento"]');
+  await click('[title="Novo"]');
+  expect(edit).toHaveBeenLastCalledWith(
+    { type: "control", command: "step" },
+    true,
+  );
+  expect(host.querySelector("output")?.textContent).toBe("Solicitação ARP");
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("Pare");
 });

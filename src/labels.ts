@@ -40,6 +40,10 @@ export const labels = {
     unavailable: "Open VZTracer in the desktop app.",
     changed: "Unsaved changes",
     Invalid: "Invalid project or device data.",
+    Address:
+      "Invalid IPv4 configuration. Check addresses, prefixes and gateways.",
+    Active: "Stop the simulation before editing.",
+    Worker: "Simulation worker unavailable.",
     Version: "Unsupported project version.",
     Port: "Choose compatible ports on different devices.",
     Occupied: "Port already in use.",
@@ -88,6 +92,10 @@ export const labels = {
     unavailable: "Abra o VZTracer no aplicativo desktop.",
     changed: "Alterações não salvas",
     Invalid: "Dados do projeto ou dispositivo inválidos.",
+    Address:
+      "Configuração IPv4 inválida. Confira endereços, prefixos e gateways.",
+    Active: "Pare a simulação antes de editar.",
+    Worker: "Motor de simulação indisponível.",
     Version: "Versão de projeto incompatível.",
     Port: "Escolha portas compatíveis em dispositivos diferentes.",
     Occupied: "Porta já ocupada.",
