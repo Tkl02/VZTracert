@@ -9,6 +9,8 @@ use std::{
 
 #[derive(Debug, Serialize, PartialEq)]
 pub enum Error {
+    Active,
+    Worker,
     Invalid,
     Address,
     Version,

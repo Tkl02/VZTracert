@@ -1,10 +1,14 @@
+use crate::worker::{Control, Playback, Worker};
 use project_format::{Device, Error, Kind, Link, Port, Project};
 use serde::{Deserialize, Serialize};
+use sim_core::{Network, Simulation};
 use std::{path::PathBuf, sync::Mutex};
 use tauri::State;
 
 #[derive(Default)]
 pub struct Editor {
+    worker: Option<Worker>,
+    playback: Playback,
     current: Project,
     saved: Project,
     path: Option<PathBuf>,
@@ -15,6 +19,14 @@ pub struct Editor {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Action {
+    Ping {
+        source: u32,
+        destination: String,
+        paused: bool,
+    },
+    Control {
+        command: Control,
+    },
     Read,
     New,
     Open,
@@ -29,6 +41,8 @@ pub enum Action {
         y: i32,
     },
     Update {
+        #[serde(default)]
+        network: Option<Network>,
         id: u32,
         name: String,
         x: i32,
@@ -47,6 +61,7 @@ pub enum Action {
 }
 #[derive(Serialize)]
 pub struct View {
+    playback: Playback,
     project: Project,
     dirty: bool,
     undo: bool,
@@ -74,6 +89,7 @@ impl Editor {
     }
     fn view(&self) -> View {
         View {
+            playback: self.playback.clone(),
             project: self.current.clone(),
             dirty: self.current != self.saved,
             undo: !self.past.is_empty(),
@@ -89,8 +105,43 @@ impl Editor {
         }
     }
     fn apply(&mut self, action: Action) -> Result<View, Error> {
+        if self.worker.is_some() && !matches!(action, Action::Read | Action::Control { .. }) {
+            return Err(Error::Active);
+        }
         let mut p = self.current.clone();
         match action {
+            Action::Ping {
+                source,
+                destination,
+                paused,
+            } => {
+                p.validate()?;
+                let engine = Simulation::ping(
+                    &p.devices,
+                    &p.links,
+                    source,
+                    destination.parse().map_err(|_| Error::Address)?,
+                )
+                .ok_or(Error::Address)?;
+                self.apply(Action::Save { choose: false })?;
+                let run = self.playback.run.checked_add(1).ok_or(Error::Limit)?;
+                let worker =
+                    Worker::start(engine, run, p.topology, paused).map_err(|_| Error::Worker)?;
+                self.playback = worker.control(Control::Poll).ok_or(Error::Worker)?;
+                self.worker = Some(worker);
+            }
+            Action::Control { command } => {
+                if let Some(worker) = self.worker.take() {
+                    self.playback = worker.control(command).ok_or_else(|| {
+                        self.playback.active = false;
+                        self.playback.running = false;
+                        Error::Worker
+                    })?;
+                    if self.playback.active {
+                        self.worker = Some(worker)
+                    }
+                }
+            }
             Action::Read => {}
             Action::New | Action::Open => {
                 if !self.discard() {
@@ -155,13 +206,22 @@ impl Editor {
                             y,
                         });
                     }
-                    Action::Update { id, name, x, y } => {
+                    Action::Update {
+                        id,
+                        name,
+                        x,
+                        y,
+                        network,
+                    } => {
                         let d = p
                             .devices
                             .iter_mut()
                             .find(|d| d.id == id)
                             .ok_or(Error::Invalid)?;
                         d.name = name.trim().to_owned();
+                        if let Some(config) = network {
+                            d.network = config
+                        }
                         d.x = x;
                         d.y = y;
                     }
@@ -205,6 +265,56 @@ pub fn editor_v1(state: State<'_, Mutex<Editor>>, action: Action, pt: bool) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn run_saves_before_stepping_and_locks_edits() {
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("examples/two-subnets.vztracer");
+        let path = dir.path().join("copy.vztracer");
+        let mut e = Editor {
+            current: Project::open(&fixture).unwrap(),
+            path: Some(path.clone()),
+            ..Default::default()
+        };
+        let ping = || Action::Ping {
+            source: 1,
+            destination: "10.0.2.20".into(),
+            paused: true,
+        };
+        let control = |command| Action::Control { command };
+        assert!(e.apply(ping()).unwrap().playback.active);
+        assert_eq!(e.current, Project::open(&path).unwrap());
+        assert!(matches!(e.apply(Action::Undo), Err(Error::Active)));
+        assert_eq!(
+            e.apply(control(Control::Step))
+                .unwrap()
+                .playback
+                .events
+                .len(),
+            1
+        );
+        assert_eq!(
+            e.apply(control(Control::Stop))
+                .unwrap()
+                .playback
+                .events
+                .len(),
+            1
+        );
+        e.apply(ping()).unwrap();
+        while e.playback.active {
+            e.apply(control(Control::Step)).unwrap();
+        }
+        assert_eq!(
+            e.playback.events.last().unwrap().outcome,
+            sim_core::Outcome::Success
+        );
+        e.path = Some(dir.path().join("bad.txt"));
+        assert!(matches!(e.apply(ping()), Err(Error::File)));
+        assert!(e.worker.is_none());
+    }
     #[test]
     fn transaction_history_and_cascade() {
         let mut e = Editor::default();

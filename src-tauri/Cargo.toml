@@ -8,7 +8,11 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+sim-core = { path = "../crates/sim-core" }
 serde = { version = "1", features = ["derive"] }
 project-format = { path = "../crates/project-format" }
 rfd = { version = "0.18", default-features = false }
 tauri = { version = "2", features = [] }
+
+[dev-dependencies]
+tempfile = "3"

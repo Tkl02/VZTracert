@@ -3699,8 +3699,10 @@ dependencies = [
  "project-format",
  "rfd",
  "serde",
+ "sim-core",
  "tauri",
  "tauri-build",
+ "tempfile",
 ]
 
 [[package]]

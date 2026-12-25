@@ -1,0 +1,169 @@
+{
+  "version": 2,
+  "topology": 1,
+  "devices": [
+    {
+      "id": 1,
+      "kind": "pc",
+      "name": "PC-A",
+      "x": -275,
+      "y": -95,
+      "network": {
+        "interfaces": [
+          {
+            "port": 1,
+            "ip": "10.0.1.10",
+            "prefix": 24
+          }
+        ],
+        "gateway": "10.0.1.1",
+        "routes": []
+      }
+    },
+    {
+      "id": 2,
+      "kind": "switch",
+      "name": "SW-A",
+      "x": -130,
+      "y": 0,
+      "network": {
+        "interfaces": [],
+        "gateway": null,
+        "routes": []
+      }
+    },
+    {
+      "id": 3,
+      "kind": "pc",
+      "name": "PC-B",
+      "x": -275,
+      "y": 95,
+      "network": {
+        "interfaces": [
+          {
+            "port": 1,
+            "ip": "10.0.1.11",
+            "prefix": 24
+          }
+        ],
+        "gateway": "10.0.1.1",
+        "routes": []
+      }
+    },
+    {
+      "id": 4,
+      "kind": "router",
+      "name": "R-01",
+      "x": 10,
+      "y": 0,
+      "network": {
+        "interfaces": [
+          {
+            "port": 1,
+            "ip": "10.0.1.1",
+            "prefix": 24
+          },
+          {
+            "port": 2,
+            "ip": "10.0.2.1",
+            "prefix": 24
+          }
+        ],
+        "gateway": null,
+        "routes": []
+      }
+    },
+    {
+      "id": 5,
+      "kind": "switch",
+      "name": "SW-B",
+      "x": 150,
+      "y": 0,
+      "network": {
+        "interfaces": [],
+        "gateway": null,
+        "routes": []
+      }
+    },
+    {
+      "id": 6,
+      "kind": "server",
+      "name": "SRV-01",
+      "x": 295,
+      "y": 0,
+      "network": {
+        "interfaces": [
+          {
+            "port": 1,
+            "ip": "10.0.2.20",
+            "prefix": 24
+          }
+        ],
+        "gateway": "10.0.2.1",
+        "routes": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": 1,
+      "a": {
+        "device": 1,
+        "port": 1
+      },
+      "b": {
+        "device": 2,
+        "port": 1
+      },
+      "medium": "ethernet"
+    },
+    {
+      "id": 2,
+      "a": {
+        "device": 3,
+        "port": 1
+      },
+      "b": {
+        "device": 2,
+        "port": 2
+      },
+      "medium": "ethernet"
+    },
+    {
+      "id": 3,
+      "a": {
+        "device": 4,
+        "port": 1
+      },
+      "b": {
+        "device": 2,
+        "port": 3
+      },
+      "medium": "ethernet"
+    },
+    {
+      "id": 4,
+      "a": {
+        "device": 4,
+        "port": 2
+      },
+      "b": {
+        "device": 5,
+        "port": 1
+      },
+      "medium": "ethernet"
+    },
+    {
+      "id": 5,
+      "a": {
+        "device": 5,
+        "port": 2
+      },
+      "b": {
+        "device": 6,
+        "port": 1
+      },
+      "medium": "ethernet"
+    }
+  ]
+}

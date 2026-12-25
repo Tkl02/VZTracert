@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod editor;
+mod worker;
 use std::sync::Mutex;
 use tauri::Manager;
 
