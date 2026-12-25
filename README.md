@@ -2,7 +2,16 @@
 
 VZTracer is an educational network simulator in development for Windows 10 and 11. The current desktop app lets you choose English (US) or Portuguese (Brazil) and a light, dark or system theme. Preferences stay in the local WebView profile. Development and production have separate origins.
 
-Create and edit a single topology with the [desktop editor](docs/EDITOR.md). Simulation and protocols are future milestones. See the [roadmap](docs/ROADMAP.md).
+Create a single topology with the [desktop editor](docs/EDITOR.md) and run an educational IPv4 ping inside the simulator. See the [roadmap](docs/ROADMAP.md).
+
+## Try a routed ping
+
+1. Open [two-subnets.vztracer](examples/two-subnets.vztracer) and use Save As to make a working copy. Run saves the current document first.
+2. Choose Ping, select PC-A and enter `10.0.2.20` for SRV-01. Choose Real time or Step mode and select Run.
+3. Inspect ARP, switch forwarding, routing and ICMP events. Pause to step through one event at a time. Stop before changing the topology.
+4. Try `10.0.1.11` for same-subnet delivery. Remove the PC-A link and repeat to see a disconnected-link failure.
+
+Use Edit to assign IPv4 addresses and prefixes. For a router, enter one static route per line in the form `10.0.3.0/24 10.0.2.2`. See [simulation scope](docs/SIMULATION.md) for constraints and timing.
 
 ## Run locally
 

@@ -1,6 +1,6 @@
 # Roadmap — incremental delivery
 
-The Windows desktop shell has local preferences and build checks. Phase 1 supports editing and saving a single [topology](EDITOR.md). Phases 2–6 remain planned. Implement vertical slices with real behavior. Do not start with every device or protocol.
+The Windows desktop shell supports editing and saving a single [topology](EDITOR.md). Phase 2 provides [simulated IPv4 ping](SIMULATION.md) with live and stepped playback. Phases 3–6 remain planned. Implement vertical slices with real behavior. Do not start with every device or protocol.
 
 | Phase | Scope | Acceptance criteria |
 |---|---|---|
